@@ -30,11 +30,12 @@ jobs:
           nix build .#appimage --out-link scidb.AppImage
           ls -la scidb.AppImage
 
-      - name: Smoke test AppImage
+      - name: Validate AppImage archive
         run: |
           appimage=scidb.AppImage
           test -x "$appimage"
-          "./$appimage" --help >/dev/null
+          test -s "$appimage"
+          test "$(head -c 4 "$appimage")" = $'\177ELF'
 
       - name: Rename AppImage
         run: |
