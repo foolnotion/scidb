@@ -34,7 +34,7 @@ jobs:
         run: |
           appimage=scidb.AppImage
           test -x "$appimage"
-          "$appimage" --help >/dev/null
+          "./$appimage" --help >/dev/null
 
       - name: Rename AppImage
         run: |
