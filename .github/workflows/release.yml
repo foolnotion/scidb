@@ -27,12 +27,14 @@ jobs:
         env:
           NIXPKGS_ALLOW_UNFREE: 1
         run: |
-          nix bundle \
-            --bundler github:ralismark/nix-appimage \
-            --impure \
-            .#default
-          # ralismark/nix-appimage outputs a symlink named after the package
-          ls -la *.AppImage || ls -la result*
+          nix build .#appimage --out-link scidb.AppImage
+          ls -la scidb.AppImage
+
+      - name: Smoke test AppImage
+        run: |
+          appimage=scidb.AppImage
+          test -x "$appimage"
+          "$appimage" --help >/dev/null
 
       - name: Rename AppImage
         run: |

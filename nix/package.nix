@@ -20,6 +20,8 @@
   liberation_ttf,
   vistaFonts,
   stockfish,
+  berserk,
+  koivisto,
 }:
 
 stdenv.mkDerivation {
@@ -111,6 +113,8 @@ stdenv.mkDerivation {
   postInstall = ''
     rm -f "$out/bin/sjeng-scidb" "$out/bin/stockfish-scidb"
     ln -s ${stockfish}/bin/stockfish "$out/bin/stockfish"
+    ln -s ${berserk}/bin/berserk "$out/bin/berserk"
+    ln -s ${koivisto}/bin/koivisto "$out/bin/koivisto"
     tkver="${lib.versions.majorMinor tk.version}"
 
     # Bundled fontconfig so the AppImage (and any sandbox) finds fonts

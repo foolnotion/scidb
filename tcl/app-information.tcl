@@ -220,11 +220,11 @@ proc activate {w flag} {
 		append content "</table>"
 	}
 
-	append css "h1       { font-size:22px; color:${color-header}; }\n"
-	append css "h2       { font-size:22px; color:${color-header}; }\n"
-	append css "td.h1    { font-size:22px; color:${color-header}; padding-top:20px; }\n"
-	append css "td.h2    { font-size:22px; color:${color-header}; padding-top:5px; }\n"
-	append css "td.bases { font-size:16px; color:black; background-color:${color-menu}; }\n"
+	append css "h1       { font-size:1.7em; color:${color-header}; }\n"
+	append css "h2       { font-size:1.7em; color:${color-header}; }\n"
+	append css "td.h1    { font-size:1.7em; color:${color-header}; padding-top:1.54em; }\n"
+	append css "td.h2    { font-size:1.7em; color:${color-header}; padding-top:0.38em; }\n"
+	append css "td.bases { font-size:1.23em; color:black; background-color:${color-menu}; }\n"
 	append css "td.bases { padding-left:7px; padding-right:7px; }\n"
 	append css "td.left  { padding-right:15px; }\n"
 	append css "td.right { border-left: solid 1px white; padding-left:15px; }\n"

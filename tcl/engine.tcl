@@ -911,8 +911,83 @@ proc showEngineDictionary {parent} {
 }
 
 
-proc setup {} {
+proc NeedsSharedConfigurationUpdate {sharedEngines} {
 	variable EmptyEngine
+	variable Engines
+
+	foreach entry $sharedEngines {
+		array set engine $EmptyEngine
+		array set engine $entry
+
+		set command [file join $::scidb::dir::engines $engine(Command)]
+		if {![file executable $command]} { continue }
+
+		set index [FindIndex $engine(Name)]
+		if {$index < 0} { return 1 }
+
+		array set current $EmptyEngine
+		array set current [lindex $Engines $index]
+		if {![file executable $current(Command)]} { return 1 }
+
+		foreach protocol $engine(Protocol) {
+			array set sharedFeatures $engine(Features:$protocol)
+			array set currentFeatures $current(Features:$protocol)
+			foreach feature {analyze hashSize threads smp} {
+				if {[info exists sharedFeatures($feature)] && ![info exists currentFeatures($feature)]} {
+					return 1
+				}
+			}
+		}
+	}
+
+	return 0
+}
+
+
+proc MergeSharedConfiguration {sharedEngines} {
+	variable EmptyEngine
+	variable Engines
+
+	set changed 0
+
+	foreach newEntry $sharedEngines {
+		array set newEngine $EmptyEngine
+		array set newEngine $newEntry
+
+		set newEngine(Command) [file normalize $newEngine(Command)]
+		if {![file exists $newEngine(Command)]} { continue }
+
+		set changed 1
+		set index [FindIndex $newEngine(Name)]
+		if {$index >= 0} {
+			array set oldEngine $EmptyEngine
+			array set oldEngine [lindex $Engines $index]
+			set newEngine(Profiles:UCI) \
+				[UpdateProfile $oldEngine(Profiles:UCI) $newEngine(Profiles:UCI)]
+			if {$oldEngine(ProfileType) eq "Options"} {
+				set newEngine(Profiles:WB) \
+					[UpdateProfile $oldEngine(Profiles:WB) $newEngine(Profiles:WB)]
+			} else {
+				foreach {profile options} $newEngine(Profiles:WB) {
+					if {$profile eq "Default"} { set newEngine(Script:Default) $options }
+				}
+			}
+			set newEngine(LastUsed) $oldEngine(LastUsed)
+			set newEngine(Frequency) $oldEngine(Frequency)
+			set newEngine(Timestamp) [clock seconds]
+			file stat $newEngine(Command) st
+			set newEngine(FileTime) $st(mtime)
+			lset Engines $index [array get newEngine]
+		} else {
+			lappend Engines $newEntry
+		}
+	}
+
+	return $changed
+}
+
+
+proc setup {} {
 	variable Engines
 
 	set localFile $::scidb::file::engines
@@ -924,51 +999,19 @@ proc setup {} {
 	if {[file readable $shareFile]} { file stat $shareFile st; set shareFiletime $st(mtime) }
 
 	if {$localFiletime > 0} {
-		if {$shareFiletime > $localFiletime} {
-			# update local configuration file
-			set engines [LoadSharedConfiguration $shareFile]
-			::load::source $localFile -message $::load::mc::ReadingFile(engines) -encoding utf-8
-			set changed 0
+		::load::source $localFile -message $::load::mc::ReadingFile(engines) -encoding utf-8
 
-			foreach newEntry $engines {
-				array set newEngine $EmptyEngine
-				array set newEngine $newEntry
+		if {$shareFiletime > 0} {
+			set localEngines $Engines
+			set sharedEngines [LoadSharedConfiguration $shareFile]
+			set Engines $localEngines
 
-				set newEngine(Command) [file normalize $newEngine(Command)]
-
-				if {[file exists $newEngine(Command)]} {
-					set changed 1
-					set index [FindIndex $newEngine(Name)]
-					if {$index >= 0} {
-						array set oldEngine $EmptyEngine
-						array set oldEngine [lindex $Engines $index]
-						set newEngine(Profiles:UCI) \
-							[UpdateProfile $oldEngine(Profiles:UCI) $newEngine(Profiles:UCI)]
-						if {$oldEngine(ProfileType) eq "Options"} {
-							set newEngine(Profiles:WB) \
-								[UpdateProfile $oldEngine(Profiles:WB) $newEngine(Profiles:WB)]
-						} else {
-							foreach {profile options} $newEngine(Profiles:WB) {
-								if {$profile eq "Default"} { set newEngine(Script:Default) $options }
-							}
-						}
-						set newEngine(LastUsed) $oldEngine(LastUsed)
-						set newEngine(Frequency) $oldEngine(Frequency)
-						set newEngine(Timestamp) $oldEngine(Timestamp)
-						set newEngine(Timestamp) [clock seconds]
-						file stat $newEngine(Command) st
-						set newEngine(FileTime) $st(mtime)
-						set newEntry [array get newEngine]
-						lset Engines $index $newEntry
-					} else {
-						lappend Engines $newEntry
-					}
+			if {  $shareFiletime > $localFiletime
+				|| [NeedsSharedConfigurationUpdate $sharedEngines]} {
+				if {[MergeSharedConfiguration $sharedEngines]} {
+					::options::hookWriter [namespace current]::WriteEngineOptions engines
 				}
 			}
-
-			if {$changed} { ::options::hookWriter [namespace current]::WriteEngineOptions engines }
-		} else {
-			::load::source $localFile -message $::load::mc::ReadingFile(engines) -encoding utf-8
 		}
 	} elseif {$shareFiletime > 0} {
 		LoadSharedConfiguration $shareFile

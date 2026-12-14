@@ -52,6 +52,28 @@ set ::engine::Engines {
 		}
 	}
 	{
+		Name Berserk
+		Identifier "Berserk 14"
+		Author "Jay Honnold"
+		Url https://github.com/jhonnold/berserk
+		Command berserk
+		Protocol UCI
+		Variants {standard chess960}
+		Features:UCI { analyze true hashSize {2 33554432} threads {1 2048} }
+		Profiles:UCI { Default {} }
+	}
+	{
+		Name Koivisto
+		Identifier "Koivisto 9"
+		Author "Kim Kåhre & Finn Eggers"
+		Url https://github.com/Luecx/Koivisto
+		Command koivisto
+		Protocol UCI
+		Variants {standard chess960}
+		Features:UCI { analyze true hashSize {1 65536} threads {1 256} }
+		Profiles:UCI { Default {} }
+	}
+	{
 		Name Sjeng
 		Identifier "Sjeng 11.2 scidb"
 		Author "Gian-Carlo Pascutto"

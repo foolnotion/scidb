@@ -200,14 +200,14 @@ proc open {} {
 	set incrFontSize { ::font::changeFontSize +1 }
 	set decrFontSize { ::font::changeFontSize -1 }
 
-	# TODO: Ctrl-Shift-minus is not working on most keyboards.
+	# Shift is implicit in the plus and underscore keysyms on common keyboard layouts.
 	# NOTE: Ctrl-Alt is problematic and cannot be used.
-	# Possible workaround: Only bind Control-minus and test whether Caps Lock is on.
-	# Possible workaround: Bind function keys instead of Control-Shift.
+	bind .application <Control-plus>						$incrFontSize
 	bind .application <Control-Shift-plus>				$incrFontSize
-	bind .application <Control-Shift-KP_Add>			$incrFontSize
-	bind .application <Control-Shift-minus>			$decrFontSize
-	bind .application <Control-Shift-KP_Subtract>	$decrFontSize
+	bind .application <Control-KP_Add>					$incrFontSize
+	bind .application <Control-minus>						$decrFontSize
+	bind .application <Control-underscore>					$decrFontSize
+	bind .application <Control-KP_Subtract>			$decrFontSize
 	bind .application <<FontSizeChanged>>				[namespace code { FontSizeChanged %W %d }]
 
 	::searchentry::bindShortcuts .application
